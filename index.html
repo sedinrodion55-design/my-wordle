@@ -355,7 +355,7 @@ keyboard.appendChild(rowDiv);
         }
 
         // Поддержка физической клавиатуры (ПК)
-document.body.addEventListener('click', initAudio, { once: true});
+        document.body.addEventListener ('click', initAudio, { once: true});
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') handleKeyPress('↵');
             else if (e.key === 'Backspace') handleKeyPress('⌫');
