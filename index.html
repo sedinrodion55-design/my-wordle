@@ -116,7 +116,7 @@ white-space: nowrap; /* Запрещает перенос текста на но
             if (type === 'click') {
                 osc.type = 'sine';
                 osc.frequency.setValueAtTime(800, now);
-                gainNode.gain.setValueAtTime(0.1, now);
+                gainNode.gain.setValueAtTime(1, now);
                 gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
                 osc.start(now);
                 osc.stop(now + 0.1);
@@ -249,6 +249,7 @@ keyboard.appendChild(rowDiv);
 
         // --- ПРОВЕРКА СЛОВА ---
         function checkGuess() {
+            playSound('check')
             message.textContent = "";
             let guess = currentGuess;
 
@@ -354,6 +355,7 @@ keyboard.appendChild(rowDiv);
         }
 
         // Поддержка физической клавиатуры (ПК)
+document.body.addEventListener('click', initAudio, { once: true});
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') handleKeyPress('↵');
             else if (e.key === 'Backspace') handleKeyPress('⌫');
