@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Моя игра</title>
+    <style>
+        body { 
+            background: #121213; color: white; font-family: sans-serif; text-align: center;
+            margin: 0; padding: 0; 
+            display: flex; 
+            flex-direction: column;
+            align-items: center; /* Центрируем всё по горизонтали */
+            justify-content: center; /* Центрируем всё по вертикали (убираем дыру) */
+            min-height: 100vh; 
+            user-select: none;
+            overflow: hidden; /* Запрещаем случайную прокрутку */
+        }
+
+        #board-container { 
+            margin-bottom: 20px; /* Отступ от поля до клавиатуры */
+        }
+
+        /* Поле */
+        #board { 
+            display: grid; 
+            grid-template-columns: repeat(5, 50px); /* Фиксированный удобный размер */
+            gap: 5px; 
+            justify-content: center; 
+        }
+        .cell { 
+            width: 50px; height: 50px; 
+            border: 2px solid #3a3a3c; 
+            display: flex; align-items: center; justify-content: center; 
+            font-size: 28px; 
+            text-transform: uppercase; font-weight: bold; 
+            transition: background 0.3s, border-color 0.3s;
+            box-sizing: border-box;
+        }
+        
+        /* Цвета */
+        .correct { background: #538d4e !important; border-color: #538d4e !important; color: white !important; }
+        .present { background: #b59f3b !important; border-color: #b59f3b !important; color: white !important; }
+        .absent { background: #3a3a3c !important; border-color: #3a3a3c !important; color: white !important; }
+
+        #message { color: #ffcc00; font-weight: bold; height: 20px; margin: 5px 0; font-size: 16px; }
+        
+        /* Клавиатура */
+        #keyboard { 
+            padding: 0 0px; /* Убрали лишние отступы по бокам */
+            display: flex; 
+            flex-direction: column; 
+            gap: 6px; 
+            width: 100%; /* Клавиатура занимает всю ширину */
+            box-sizing: border-box; /* Чтобы отступы не увеличивали ширину */
+transform: scale(0.85);
+transform-origin:bottom center;
+margin-bottom: 5px
+        }
+        .key-row { 
+            display: flex; 
+            justify-content: center; 
+            gap: 2px; /* Расстояние между кнопками */
+            padding: 0 2px;
+        }
+        .key { 
+            background: #818384; color: white; border: none; border-radius: 4px; 
+            height: 50px; 
+            font-size: 18px; /* Чуть уменьшили шрифт, чтобы влезало */
+            font-weight: bold; cursor: pointer; 
+            text-transform: uppercase; 
+            flex: 1; /* Кнопки сами делят место поровну */
+            min-width: 0; /* Важно: разрешает кнопкам сжиматься, если места мало */
+            user-select: none;
+        }
+        .key-wide { 
+            flex: 1.5; 
+            font-size: 20px; 
+            background: #d3d6da; color: black; 
+white-space: nowrap; /* Запрещает перенос текста на новую строку */
+            overflow: hidden;    /* Прячет то, что не влезло */
+            text-overflow: clip; /* Просто обрезает */
+            padding: 0 2px;      /* Убирает внутренние отступы */
+        }
+    </style>
+</head>
+<body>
+
+    <div id="board-container">
+        <div id="board"></div>
+        <p id="message"></p>
+        <button id="restartBtn" style="display:none; padding: 10px 20px; font-size: 16px; cursor: pointer; margin-top: 10px; border-radius: 5px; border: none;">Играть еще</button>
+    </div>
+<p id ="stats" syyle="color:#818384; font-size: 14px; margin-top: 10px;">Победа подряд: 0</p>
+    <div id="keyboard"></div>
+
+    <script>
+        // --- НАСТРОЙКИ ---
+        const words = ["АВТОР", "АГЕНТ", "АДРЕС", "АКТЕР", "АЛЛЕЯ", 
+    "АЛМАЗ", "АРБУЗ", "АРМИЯ", "АСТРА", "АТЛАС", 
+    "БАГАЖ", "БАЗАР", "БАЛЕТ", "БАНАН", "БАНКА", 
+    "БАРАН", "БАШНЯ", "БЕГУН", "БЕЛКА", "БЕРЕГ", 
+    "БИЛЕТ", "БЛОХА", "БОКАЛ", "БОРЕЦ", "БОЧКА",
+    "БРОНЯ", "БРЮКИ", "БУКВА", "БУКЕТ", "БУЛКА", 
+    "БУРАН", "БУРЯ", "ВАГОН", "ВАЛЕТ", "ВАЛЬС", 
+    "ВАННА", "ВАФЛЯ", "ВЕДРО", "ВЕНИК", "ВЕНОК", 
+    "ВЕСЛО", "ВЕСНА", "ВЕТЕР", "ВЕТКА", "ВЕЧЕР", 
+    "ВИЛКА", "ВИШНЯ", "ВЛАГА", "ВОЖДЬ", "ВОЛНА", 
+    "ВОРОН", "ВРЕМЯ", "ВЫБОР", "ВЫХОД", "ГАЗОН", 
+    "ГАЛКА", "ГАМАК", "ГАРАЖ", "ГЕРОЙ", "ГЛАЗА", 
+    "ГЛИНА", "ГЛУБЬ", "ГОЛОС", "ГОНКА", "ГОРОД", 
+    "ГОРОХ", "ГРИБЫ", "ГРОЗА", "ГРУША", "ГРЯЗЬ", 
+    "ГУБКА", "ГУСАК", "ДАМБА", "ДВЕРЬ", "ДЕСНА", 
+    "ДИВАН","ДОЖДЬ", "ДОСКА", "ДРОБЬ", "ДРУГИ", 
+    "ДУПЛО", "ЖАЖДА","ЖИЗНЬ", "ЖИРАФ", "ЗАБОР", 
+    "ЗАВОД", "ЗАГАР", "ЗАКАТ", "ЗАКОН", "ЗАЛИВ", 
+    "ЗАПАХ", "ЗАРЯД", "ЗАТЕЯ", "ЗВЕНО", "ЗВЕРЬ", 
+    "ЗВУКИ", "ЗЕМЛЯ", "ЗЕРНО", "ИГРОК", "ИКОНА", 
+    "ИСКРА", "КАБАН", "КАЗНА", "КАМИН", "КАНАЛ", 
+    "КАПЛЯ", "КАРТА", "КАССА", "КАТЕР", "КИСТЬ",
+    "КЛАСС", "КЛЕТКА", "КЛОУН", "КНИГА", "КОВЕР"];
+        let secretWord = words[Math.floor(Math.random() * words.length)];
+        let currentRow = 0;
+        let currentGuess = "";
+
+        const board = document.getElementById('board');
+        const message = document.getElementById('message');
+        const keyboard = document.getElementById('keyboard');
+        const restartBtn = document.getElementById('restartBtn');
+
+        // --- РИСУЕМ ПОЛЕ ---
+        for (let i = 0; i < 30; i++) {
+            const cell = document.createElement('div');
+            cell.classList.add('cell');
+            cell.id = 'cell-' + i;
+            board.appendChild(cell);
+        }
+
+        // --- РИСУЕМ КЛАВИАТУРУ ---
+        const layout = [
+            ['Й', 'Ц', 'У', 'К', 'Е', 'Н', 'Г', 'Ш', 'Щ', 'З', 'Х', 'Ъ'],
+            ['Ф', 'Ы', 'В', 'А', 'П', 'Р', 'О', 'Л', 'Д', 'Ж', 'Э'],
+            ['↵', 'Я', 'Ч', 'С', 'М', 'И', 'Т', 'Ь', 'Б', 'Ю', '⌫']
+        ];
+
+        layout.forEach(row => {
+            const rowDiv = document.createElement('div');
+            rowDiv.classList.add('key-row');
+            row.forEach(letter => {
+                const btn = document.createElement('button');
+                btn.classList.add('key');
+                btn.textContent = letter;
+                if (letter === '↵' || letter === '⌫') btn.classList.add('key-wide');
+                btn.addEventListener('click', () => handleKeyPress(letter));
+                rowDiv.appendChild(btn);
+            });
+keyboard.appendChild(rowDiv);
+        });
+
+        // --- ВВОД ---
+        function handleKeyPress(key) {
+            if (currentRow >= 6) return;
+            if (key === '⌫') {
+                currentGuess = currentGuess.slice(0, -1);
+                updateCurrentRowDisplay();
+            } else if (key === '↵') {
+                if (currentGuess.length === 5) checkGuess();
+                else showMessage("Нужно ровно 5 букв!");
+            } else {
+                if (currentGuess.length < 5) {
+                    currentGuess += key;
+                    updateCurrentRowDisplay();
+                }
+            }
+        }
+
+        function updateCurrentRowDisplay() {
+            for (let i = 0; i < 5; i++) {
+                const cell = document.getElementById('cell-' + (currentRow * 5 + i));
+                cell.textContent = currentGuess[i] || "";
+                cell.classList.remove('correct', 'present', 'absent');
+            }
+        }
+
+        // --- ПРОВЕРКА СЛОВА ---
+        function checkGuess() {
+            message.textContent = "";
+            let guess = currentGuess;
+
+            // 1. Красим поле
+            for (let i = 0; i < 5; i++) {
+                const cellIndex = currentRow * 5 + i;
+                const cell = document.getElementById('cell-' + cellIndex);
+                const letter = guess[i];
+
+                if (letter === secretWord[i]) {
+                    cell.classList.add('correct');
+                } else if (secretWord.includes(letter)) {
+                    cell.classList.add('present');
+                } else {
+                    cell.classList.add('absent');
+                }
+            }
+
+            // 2. Синхронизируем клавиатуру по цветам поля
+            syncKeyboard();
+
+             // 3. Победа/Поражение
+            if (guess === secretWord) {
+                showMessage("ПОБЕДА! Вы угадали!");
+                currentRow = 6; 
+                restartBtn.style.display = 'inline-block'; 
+                
+                // Увеличиваем счетчик побед
+                let wins = parseInt(localStorage.getItem('wins')) || 0;
+                wins++;
+                localStorage.setItem('wins', wins);
+                document.getElementById('stats').textContent = "Побед подряд: " + wins;
+                
+            } else {
+                currentRow++;
+                currentGuess = ""; 
+                if (currentRow === 6) {
+                    // Показываем загаданное слово при проигрыше!
+                    showMessage("Попытки кончились. Слово: " + secretWord);
+                    restartBtn.style.display = 'inline-block'; 
+                    
+                    // Сбрасываем серию побед при проигрыше
+                    localStorage.setItem('wins', 0);
+                    document.getElementById('stats').textContent = "Побед подряд: 0";
+                }
+            }
+}
+
+        // --- МАГИЯ ПОКРАСКИ КЛАВИАТУРЫ ---
+        function syncKeyboard() {
+            const keys = document.querySelectorAll('.key');
+            
+            // Сбрасываем цвета кнопок
+            keys.forEach(k => k.classList.remove('correct', 'present', 'absent'));
+
+            // Идем по всем ячейкам на поле
+            for (let i = 0; i < 30; i++) {
+                const cell = document.getElementById('cell-' + i);
+                const letter = cell.textContent.trim();
+                
+                if (letter) {
+                    keys.forEach(btn => {
+                        if (btn.textContent.trim() === letter) {
+                            if (cell.classList.contains('correct')) {
+                                btn.classList.add('correct');
+                                btn.classList.remove('present', 'absent');
+                            } else if (cell.classList.contains('present') && !btn.classList.contains('correct')) {
+                                btn.classList.add('present');
+                                btn.classList.remove('absent');
+                            } else if (cell.classList.contains('absent') && !btn.classList.contains('correct') && !btn.classList.contains('present')) {
+                                btn.classList.add('absent');
+                            }
+                        }
+                    });
+                }
+            }
+        }
+
+        // --- ПЕРЕЗАПУСК ---
+        function restartGame() {
+            for (let i = 0; i < 30; i++) {
+                const cell = document.getElementById('cell-' + i);
+                cell.textContent = "";
+                cell.classList.remove('correct', 'present', 'absent');
+}
+            syncKeyboard(); // Очищаем клавиатуру
+            
+            currentRow = 0;
+            currentGuess = "";
+            secretWord = words[Math.floor(Math.random() * words.length)];
+            
+            restartBtn.style.display = 'none';
+            message.textContent = "";
+        }
+        restartBtn.addEventListener('click', restartGame);
+
+        // --- ВСПОМОГАТЕЛЬНЫЕ ---
+        function showMessage(text) {
+            message.textContent = text;
+            setTimeout(() => { if (message.textContent === text) message.textContent = ""; }, 2000);
+        }
+
+        // Поддержка физической клавиатуры (ПК)
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') handleKeyPress('↵');
+            else if (e.key === 'Backspace') handleKeyPress('⌫');
+            else {
+                const letter = e.key.toUpperCase();
+                if (/^[А-ЯЁ]$/.test(letter)) handleKeyPress(letter);
+            }
+        });
+// Загружаем статистику при запуске
+        let savedWins = parseInt(localStorage.getItem('wins')) || 0;
+        document.getElementById('stats').textContent = "Побед подряд: " + savedWins;
+    </script>
+</body>
+</html>
